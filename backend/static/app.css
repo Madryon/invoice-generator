@@ -696,6 +696,10 @@ textarea:focus {
   border: 1px solid #c8c0b0;
 }
 
+.preview-img.actual-size {
+  max-width: none;
+}
+
 .preview-pdf {
   width: 100%;
   height: 760px;

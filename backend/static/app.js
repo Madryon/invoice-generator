@@ -711,6 +711,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   el("btn-show-png").addEventListener("click", () => setOutputMode("png"));
   el("btn-show-pdf").addEventListener("click", () => setOutputMode("pdf"));
+  el("btn-zoom-png").addEventListener("click", () => {
+    const img = el("png-preview-img");
+    const zoomed = img.classList.toggle("actual-size");
+    el("btn-zoom-png").textContent = zoomed ? "Zoom: 100%" : "Zoom: Fit";
+  });
 
   const dz = el("dropzone");
   const fi = el("file-input");
