@@ -186,6 +186,11 @@
             <h2>Saved Invoices Ledger</h2>
             <a class="btn btn-secondary btn-sm" href="/api/invoices/export.csv" download="invoices.csv">Export CSV</a>
           </div>
+          <div id="kpi-strip" class="kpi-strip">
+            <div class="kpi-card"><span>Total Invoices</span><strong id="kpi-total" class="mono">0</strong></div>
+            <div class="kpi-card"><span>Paid</span><strong id="kpi-paid" class="mono">0</strong></div>
+            <div class="kpi-card"><span>Open (Draft/Issued)</span><strong id="kpi-open" class="mono">0</strong></div>
+          </div>
           <div class="filter-bar">
             <input id="inv-search" type="search" placeholder="Search invoice #, client, or item..." />
             <select id="inv-status-filter">

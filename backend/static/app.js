@@ -472,9 +472,21 @@ function loadInvoiceIntoComposer(inv) {
   switchView("composer");
 }
 
+async function loadInvoiceStats() {
+  try {
+    const s = await apiJson("/api/invoices/stats");
+    el("kpi-total").textContent = String(s.total_count);
+    el("kpi-paid").textContent = String(s.paid_count);
+    el("kpi-open").textContent = String(s.draft_count + s.issued_count);
+  } catch {
+    // non-fatal stats fetch
+  }
+}
+
 async function loadSavedInvoices() {
   const listBox = el("saved-invoices-list");
   listBox.textContent = "Loading...";
+  loadInvoiceStats();
   const params = new URLSearchParams({ limit: "50", offset: "0" });
   const q = el("inv-search").value.trim();
   const statusVal = el("inv-status-filter").value;

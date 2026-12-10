@@ -542,6 +542,35 @@ textarea:focus {
   border: 1px solid #9fd4ba;
 }
 
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kpi-card {
+  background: #f6f2e8;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi-card span {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.kpi-card strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
 .filter-bar {
   display: grid;
   grid-template-columns: 1fr 150px auto;
