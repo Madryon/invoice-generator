@@ -677,3 +677,20 @@ textarea:focus {
     grid-column: span 1;
   }
 }
+
+@media print {
+  .topbar,
+  .pane-left,
+  .stage-bar {
+    display: none !important;
+  }
+  .workspace {
+    display: block;
+  }
+  .pane-right,
+  .stage-canvas {
+    padding: 0;
+    border: none;
+    background: #ffffff;
+  }
+}

@@ -753,4 +753,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loadHealth();
   loadClients();
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      handleSaveInvoice();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      if (el("view-composer").classList.contains("active")) {
+        e.preventDefault();
+        handlePreviewBoth();
+      }
+    }
+  });
 });
