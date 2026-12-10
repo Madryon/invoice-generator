@@ -16,21 +16,28 @@ def build_invoice_qr_payload(
     total_str: str,
     issue_date: str,
     business_name: str,
+    due_date: str | None = None,
     upi_id: str | None = None,
 ) -> str:
     """Build UPI payment URI when INR + UPI ID are set, else offline verification payload."""
+    clean_name = " ".join(business_name.split())[:60]
     if currency == "INR" and upi_id and upi_id.strip():
         params = urlencode(
             {
                 "pa": upi_id.strip(),
-                "pn": business_name[:60],
+                "pn": clean_name,
                 "tn": f"Invoice {invoice_number}",
                 "am": total_str,
                 "cu": "INR",
             }
         )
         return f"upi://pay?{params}"
-    return f"INV:{invoice_number}|DATE:{issue_date}|TOTAL:{currency} {total_str}|ISSUER:{business_name[:50]}"
+    parts = [f"INV:{invoice_number}", f"DATE:{issue_date}"]
+    if due_date:
+        parts.append(f"DUE:{due_date}")
+    parts.append(f"TOTAL:{currency} {total_str}")
+    parts.append(f"ISSUER:{clean_name[:50]}")
+    return "|".join(parts)
 
 
 def generate_qr_png_bytes(payload: str, box_size: int = 4, border: int = 2) -> bytes:

@@ -156,6 +156,7 @@ class PDFService:
             currency=invoice.currency,
             total_str=invoice.total,
             issue_date=invoice.issue_date.isoformat(),
+            due_date=invoice.due_date.isoformat() if invoice.due_date else None,
             business_name=profile.business_name,
             upi_id=profile.upi_id,
         )
