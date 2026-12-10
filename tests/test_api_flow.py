@@ -473,3 +473,54 @@ def test_universal_scan_document_supports_pdf_txt_and_raw_text(client):
     assert res_raw.status_code == 200
     assert res_raw.json()["items"][0]["qty"] == "4"
     assert res_raw.json()["items"][0]["amount"] == "1000.00"
+
+
+def test_invoice_status_patch_stats_and_static_cache_headers(client):
+    inv1 = client.post(
+        "/api/invoices",
+        json={
+            "client_name": "Alpha Ltd",
+            "status": "draft",
+            "currency": "INR",
+            "items": [{"description": "Audit", "qty": 1, "rate": "500.00"}],
+        },
+    ).json()
+    inv2 = client.post(
+        "/api/invoices",
+        json={
+            "client_name": "Beta Ltd",
+            "status": "issued",
+            "currency": "USD",
+            "items": [{"description": "Hosting", "qty": 2, "rate": "100.00"}],
+        },
+    ).json()
+
+    # Render PDF/PNG first so cache invalidation on PATCH status is exercised
+    assert client.get(f"/api/invoices/{inv1['id']}/pdf").status_code == 200
+    assert client.get(f"/api/invoices/{inv1['id']}/png").status_code == 200
+
+    patched = client.patch(
+        f"/api/invoices/{inv1['id']}/status",
+        json={"status": "paid"},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["status"] == "paid"
+
+    # Next PDF fetch should regenerate after status change
+    pdf_after = client.get(f"/api/invoices/{inv1['id']}/pdf")
+    assert pdf_after.headers["x-pdf-cache"] == "miss"
+
+    stats = client.get("/api/invoices/stats")
+    assert stats.status_code == 200
+    sdata = stats.json()
+    assert sdata["total_count"] == 2
+    assert sdata["paid_count"] == 1
+    assert sdata["issued_count"] == 1
+    assert sdata["paid_totals_by_currency"]["INR"] == "500.00"
+    assert sdata["outstanding_totals_by_currency"]["USD"] == "200.00"
+
+    static_css = client.get("/static/app.css")
+    assert static_css.status_code == 200
+    assert "max-age=86400" in static_css.headers.get("cache-control", "")
+
+    _ = inv2
