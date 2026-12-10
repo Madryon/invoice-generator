@@ -51,6 +51,8 @@ def create_db_engine(settings: Settings | None = None) -> Engine:
                 cursor.execute("PRAGMA foreign_keys=ON;")
                 cursor.execute("PRAGMA busy_timeout=5000;")
                 cursor.execute("PRAGMA cache_size=-20000;")
+                cursor.execute("PRAGMA temp_store=MEMORY;")
+                cursor.execute("PRAGMA mmap_size=67108864;")
             finally:
                 cursor.close()
 
