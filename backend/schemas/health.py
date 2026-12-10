@@ -19,3 +19,5 @@ class HealthResponse(BaseModel):
     offline_mode: bool
     ocr_concurrency_limit: int
     ocr_active_jobs: int
+    uptime_seconds: float = 0.0
+    cached_artifacts: int = 0

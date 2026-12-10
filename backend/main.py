@@ -219,6 +219,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app_instance.state.ocr_service = ocr_service
         app_instance.state.pdf_service = pdf_service
         app_instance.state.ocr_gate = ocr_gate
+        app_instance.state.started_at = time.monotonic()
 
         stop_event = asyncio.Event()
         maintenance_task = asyncio.create_task(
