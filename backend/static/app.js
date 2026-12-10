@@ -514,6 +514,22 @@ async function loadSavedInvoices() {
       btnOpen.textContent = "Open";
       btnOpen.addEventListener("click", () => loadInvoiceIntoComposer(inv));
 
+      if (inv.status !== "paid") {
+        const btnPay = document.createElement("button");
+        btnPay.type = "button";
+        btnPay.className = "btn btn-ghost btn-sm";
+        btnPay.textContent = "Mark Paid";
+        btnPay.addEventListener("click", async () => {
+          await apiJson(`/api/invoices/${inv.id}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "paid" }),
+          });
+          loadSavedInvoices();
+        });
+        acts.append(btnPay);
+      }
+
       const linkPng = document.createElement("a");
       linkPng.className = "btn btn-ghost btn-sm";
       linkPng.href = `/api/invoices/${inv.id}/png`;
