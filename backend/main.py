@@ -81,6 +81,33 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             request_id_ctx.reset(token)
 
 
+class StaticCacheHeaderMiddleware:
+    """Attach long-lived Cache-Control headers for vendored offline `/static` assets."""
+
+    def __init__(self, app: ASGIApp, max_age: int = 86400) -> None:
+        self.app = app
+        self.cache_value = f"public, max-age={max_age}"
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope.get("path", "").startswith("/static/"):
+            await self.app(scope, receive, send)
+            return
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(raw=list(message.get("headers", [])))
+                if "cache-control" not in headers:
+                    headers["Cache-Control"] = self.cache_value
+                message = {
+                    "type": "http.response.start",
+                    "status": message["status"],
+                    "headers": headers.raw,
+                }
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
 class JsonOnlyGZipMiddleware:
     """
     Pure ASGI GZip middleware that compresses ONLY `application/json` responses,
@@ -223,6 +250,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app_instance)
 
     # Middleware order: outer executes first
+    app_instance.add_middleware(StaticCacheHeaderMiddleware, max_age=86400)
     app_instance.add_middleware(JsonOnlyGZipMiddleware, minimum_size=500)
     app_instance.add_middleware(
         RateLimitMiddleware,
