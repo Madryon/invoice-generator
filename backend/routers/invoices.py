@@ -18,6 +18,7 @@ from backend.schemas.invoice import (
     InvoiceListResponse,
     InvoiceResponse,
     InvoiceStatsResponse,
+    InvoiceStatusUpdate,
     InvoiceUpdate,
 )
 from backend.services.pdf import PDFService
@@ -161,6 +162,19 @@ def update_invoice(
     session: Session = Depends(get_session),
 ) -> InvoiceResponse:
     updated = invoice_repo.update_invoice(session, invoice_id, payload)
+    pdf_service: PDFService = request.app.state.pdf_service
+    pdf_service.invalidate_invoice_pdf(invoice_id)
+    return updated
+
+
+@router.patch("/{invoice_id}/status", response_model=InvoiceResponse)
+def patch_invoice_status(
+    invoice_id: int,
+    payload: InvoiceStatusUpdate,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> InvoiceResponse:
+    updated = invoice_repo.update_invoice_status(session, invoice_id, payload.status)
     pdf_service: PDFService = request.app.state.pdf_service
     pdf_service.invalidate_invoice_pdf(invoice_id)
     return updated

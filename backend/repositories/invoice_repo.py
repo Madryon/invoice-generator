@@ -431,6 +431,24 @@ def update_invoice(
     return invoice_to_response(inv)
 
 
+def update_invoice_status(
+    session: Session, invoice_id: int, new_status: str
+) -> InvoiceResponse:
+    stmt = (
+        select(Invoice)
+        .where(Invoice.id == invoice_id)
+        .options(selectinload(Invoice.items))  # type: ignore[arg-type]
+    )
+    inv = session.exec(stmt).first()
+    if inv is None:
+        raise NotFoundError(f"Invoice {invoice_id} not found")
+    inv.status = new_status
+    inv.updated_at = datetime.now(timezone.utc)
+    session.add(inv)
+    session.flush()
+    return invoice_to_response(inv)
+
+
 def delete_invoice(session: Session, invoice_id: int) -> None:
     inv = session.get(Invoice, invoice_id)
     if inv is None:
