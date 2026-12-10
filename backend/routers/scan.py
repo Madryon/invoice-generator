@@ -145,19 +145,22 @@ async def scan_image_endpoint(
     ocr_gate: BoundedAsyncGate = request.app.state.ocr_gate
 
     raw_bytes = await _read_upload_bounded(file, settings.max_upload_bytes)
+    if not raw_bytes:
+        raise ValidationAppError("Uploaded file is empty")
+
+    image_sha256 = sha256_bytes(raw_bytes)
+    if not force_rescan:
+        cached = await run_in_threadpool(_lookup_cached_scan, engine, image_sha256)
+        if cached is not None:
+            record_stage_timing("ocr_ms", 0.0)
+            return cached
+
     sanitized_bytes, ext, (width, height) = await run_in_threadpool(
         validate_and_strip_image,
         raw_bytes,
         settings.max_upload_bytes,
         settings.max_image_pixels,
     )
-    image_sha256 = sha256_bytes(raw_bytes)
-
-    if not force_rescan:
-        cached = await run_in_threadpool(_lookup_cached_scan, engine, image_sha256)
-        if cached is not None:
-            record_stage_timing("ocr_ms", 0.0)
-            return cached
 
     async with ocr_gate.acquire():
         filename = generate_uuid_filename(ext)
