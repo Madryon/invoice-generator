@@ -69,9 +69,25 @@ cp .env.example .env   # PowerShell: Copy-Item .env.example .env
 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open offline API docs at: `http://127.0.0.1:8000/docs`
+- Open Web App UI: `http://127.0.0.1:8000/` (accepts Photos, PNG, PDF, or raw text and outputs PDF + PNG)
+- Open Offline API Docs: `http://127.0.0.1:8000/docs`
 
-### 5. Run Test Suite
+### 5. Key Endpoints
+
+| Method & Path | Purpose |
+|---|---|
+| `GET /` | Offline LedgerPress Web App |
+| `POST /api/scan-document` | Scan photo/PNG/PDF/text file or raw form text |
+| `POST /api/scan-image` / `POST /api/parse-text` | Scan image or parse raw text |
+| `POST/GET /api/invoices`, `GET/PUT/DELETE /api/invoices/{id}` | Authoritative invoice CRUD & FTS5 search |
+| `PATCH /api/invoices/{id}/status`, `GET /api/invoices/stats` | Quick status transition & KPI summary |
+| `GET /api/invoices/{id}/pdf`, `GET /api/invoices/{id}/png` | Cached PDF & 200 DPI PNG photo rendering |
+| `POST /api/invoices/generate-pdf`, `POST /api/invoices/generate-png` | Ephemeral unsaved PDF & PNG preview |
+| `GET /api/invoices/export.csv` | Formula-safe CSV export |
+| `GET/PUT /api/business-profile`, `CRUD /api/clients` | Issuer profile & client directory |
+| `GET /api/health` | OCR/PDF engine, DB, uptime & cache status |
+
+### 6. Run Test Suite
 
 ```bash
 pytest -v
