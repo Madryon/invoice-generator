@@ -163,6 +163,20 @@ body {
   display: flex;
   flex-direction: column;
   padding: 16px 18px;
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 68px);
+}
+
+.items-table input[type="number"] {
+  text-align: right;
+  font-family: "LedgerMono", monospace;
+}
+
+.nav-btn:hover,
+.nav-link:hover {
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 .view {
@@ -667,6 +681,10 @@ textarea:focus {
   .pane-left {
     border-right: none;
     border-bottom: 1px solid var(--rule);
+  }
+  .pane-right {
+    position: static;
+    height: auto;
   }
   .intake-grid,
   .fields-grid,
