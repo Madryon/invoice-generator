@@ -161,3 +161,17 @@ class InvoiceListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class InvoiceStatusUpdate(BaseModel):
+    status: InvoiceStatus
+
+
+class InvoiceStatsResponse(BaseModel):
+    total_count: int
+    draft_count: int
+    issued_count: int
+    paid_count: int
+    cancelled_count: int
+    paid_totals_by_currency: dict[str, str]
+    outstanding_totals_by_currency: dict[str, str]

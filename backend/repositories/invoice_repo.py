@@ -20,6 +20,7 @@ from backend.schemas.invoice import (
     InvoiceItemResponse,
     InvoiceListResponse,
     InvoiceResponse,
+    InvoiceStatsResponse,
     InvoiceUpdate,
 )
 from backend.services.calc import (
@@ -437,3 +438,37 @@ def delete_invoice(session: Session, invoice_id: int) -> None:
     _delete_fts(session, invoice_id)
     session.delete(inv)
     session.flush()
+
+
+def get_invoice_stats(session: Session) -> InvoiceStatsResponse:
+    rows = session.exec(
+        select(
+            Invoice.status,
+            Invoice.currency,
+            func.count(Invoice.id),
+            func.coalesce(func.sum(Invoice.total_minor), 0),
+        ).group_by(Invoice.status, Invoice.currency)
+    ).all()
+
+    counts = {"draft": 0, "issued": 0, "paid": 0, "cancelled": 0}
+    paid_minor: dict[str, int] = {}
+    outstanding_minor: dict[str, int] = {}
+
+    for status_val, currency, cnt, total_minor in rows:
+        counts[status_val] = counts.get(status_val, 0) + int(cnt)
+        if status_val == "paid":
+            paid_minor[currency] = paid_minor.get(currency, 0) + int(total_minor or 0)
+        elif status_val in ("draft", "issued"):
+            outstanding_minor[currency] = outstanding_minor.get(currency, 0) + int(total_minor or 0)
+
+    return InvoiceStatsResponse(
+        total_count=sum(counts.values()),
+        draft_count=counts["draft"],
+        issued_count=counts["issued"],
+        paid_count=counts["paid"],
+        cancelled_count=counts["cancelled"],
+        paid_totals_by_currency={k: format_minor(v) for k, v in sorted(paid_minor.items())},
+        outstanding_totals_by_currency={
+            k: format_minor(v) for k, v in sorted(outstanding_minor.items())
+        },
+    )

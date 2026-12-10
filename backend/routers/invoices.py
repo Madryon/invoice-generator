@@ -17,6 +17,7 @@ from backend.schemas.invoice import (
     InvoiceCreate,
     InvoiceListResponse,
     InvoiceResponse,
+    InvoiceStatsResponse,
     InvoiceUpdate,
 )
 from backend.services.pdf import PDFService
@@ -69,7 +70,12 @@ def list_invoices(
     )
 
 
-# Registered before `/{invoice_id}` so FastAPI matches `/export.csv` explicitly.
+# Registered before `/{invoice_id}` so FastAPI matches static paths explicitly.
+@router.get("/stats", response_model=InvoiceStatsResponse)
+def get_invoice_stats(session: Session = Depends(get_session)) -> InvoiceStatsResponse:
+    return invoice_repo.get_invoice_stats(session)
+
+
 @router.get("/export.csv")
 def export_invoices_csv(
     status_filter: Optional[InvoiceStatus] = Query(default=None, alias="status"),
