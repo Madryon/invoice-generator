@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Invoice {{ ctx.invoice_number }}</title>
+  <style>
+    {{ font_css | safe }}
+    @page {
+      size: A4;
+      margin: 16mm;
+    }
+    body {
+      font-family: 'InvoiceFont', 'DejaVu Sans', Arial, sans-serif;
+      color: #1e293b;
+      font-size: 11px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      color: #0f172a;
+    }
+    .meta {
+      text-align: right;
+    }
+    .meta h2 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: #0f172a;
+    }
+    .bill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+    .bill-to {
+      max-width: 72%;
+    }
+    .qr-box {
+      text-align: right;
+    }
+    .qr-box img {
+      width: 84px;
+      height: 84px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .num {
+      text-align: right;
+    }
+    .totals {
+      width: 260px;
+      margin-left: auto;
+    }
+    .totals td {
+      border: none;
+      padding: 4px 6px;
+    }
+    .totals tr.grand td {
+      border-top: 2px solid #0f172a;
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .footer {
+      margin-top: 20px;
+      color: #475569;
+      font-size: 10px;
+    }
+    .pre {
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <h1>{{ ctx.business.name }}</h1>
+      {% if ctx.business.tax_id %}<div>Tax ID: {{ ctx.business.tax_id }}</div>{% endif %}
+      {% if ctx.business.address %}<div class="pre">{{ ctx.business.address }}</div>{% endif %}
+      {% if ctx.business.email or ctx.business.phone %}
+      <div>{{ ctx.business.email or '' }}{% if ctx.business.email and ctx.business.phone %} | {% endif %}{{ ctx.business.phone or '' }}</div>
+      {% endif %}
+    </div>
+    <div class="meta">
+      <h2>INVOICE</h2>
+      <div><strong>No:</strong> {{ ctx.invoice_number }}</div>
+      <div><strong>Status:</strong> {{ ctx.status }}</div>
+      <div><strong>Issue Date:</strong> {{ ctx.issue_date }}</div>
+      {% if ctx.due_date %}<div><strong>Due Date:</strong> {{ ctx.due_date }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="bill-row">
+    <div class="bill-to">
+      <strong>Bill To:</strong>
+      <div>{{ ctx.client_name }}</div>
+      {% if ctx.client_tax_id %}<div>Tax ID: {{ ctx.client_tax_id }}</div>{% endif %}
+      {% if ctx.client_address %}<div class="pre">{{ ctx.client_address }}</div>{% endif %}
+      {% if ctx.client_email or ctx.client_phone %}
+      <div>{{ ctx.client_email or '' }}{% if ctx.client_email and ctx.client_phone %} | {% endif %}{{ ctx.client_phone or '' }}</div>
+      {% endif %}
+    </div>
+    <div class="qr-box">
+      <img src="{{ ctx.qr_data_uri }}" alt="QR" />
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 32px;">#</th>
+        <th>Description</th>
+        <th class="num" style="width: 72px;">Qty</th>
+        <th class="num" style="width: 84px;">Rate</th>
+        <th class="num" style="width: 60px;">Tax %</th>
+        <th class="num" style="width: 96px;">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in ctx.items %}
+      <tr>
+        <td>{{ item.position }}</td>
+        <td>{{ item.description }}</td>
+        <td class="num">{{ item.qty }}{% if item.unit %} {{ item.unit }}{% endif %}</td>
+        <td class="num">{{ ctx.currency_symbol }}{{ item.rate }}</td>
+        <td class="num">{{ item.tax_rate }}%</td>
+        <td class="num">{{ ctx.currency_symbol }}{{ item.line_total }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr>
+      <td>Subtotal</td>
+      <td class="num">{{ ctx.currency_symbol }}{{ ctx.subtotal }}</td>
+    </tr>
+    <tr>
+      <td>Discount</td>
+      <td class="num">-{{ ctx.currency_symbol }}{{ ctx.discount_amount }}</td>
+    </tr>
+    <tr>
+      <td>Tax</td>
+      <td class="num">{{ ctx.currency_symbol }}{{ ctx.tax_amount }}</td>
+    </tr>
+    <tr class="grand">
+      <td>Total ({{ ctx.currency }})</td>
+      <td class="num">{{ ctx.currency_symbol }}{{ ctx.total }}</td>
+    </tr>
+  </table>
+
+  <div class="footer">
+    {% if ctx.business.bank_details %}<p><strong>Bank Details:</strong> <span class="pre">{{ ctx.business.bank_details }}</span></p>{% endif %}
+    {% if ctx.notes %}<p><strong>Notes:</strong> <span class="pre">{{ ctx.notes }}</span></p>{% endif %}
+    {% if ctx.terms %}<p><strong>Terms:</strong> <span class="pre">{{ ctx.terms }}</span></p>{% endif %}
+  </div>
+</body>
+</html>

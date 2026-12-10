@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LedgerPress — Offline Invoice &amp; Bill Maker</title>
+  <link rel="icon" type="image/png" href="/static/swagger/favicon-32x32.png" />
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-stamp" aria-hidden="true">LP</div>
+      <div>
+        <h1 class="brand-title">LedgerPress</h1>
+        <p class="brand-sub">Self-Hosted Offline Invoice Studio · Photo / PNG / PDF / Text → PDF &amp; PNG</p>
+      </div>
+    </div>
+    <nav class="topbar-actions">
+      <span id="health-pill" class="pill pill-muted">Checking engine...</span>
+      <button type="button" id="btn-tab-composer" class="nav-btn active">Composer</button>
+      <button type="button" id="btn-tab-invoices" class="nav-btn">Saved Invoices</button>
+      <button type="button" id="btn-tab-profile" class="nav-btn">Business &amp; Clients</button>
+      <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT WORKBENCH -->
+    <section class="pane pane-left">
+      <!-- VIEW 1: COMPOSER -->
+      <div id="view-composer" class="view active">
+        <!-- Universal Intake Card -->
+        <section class="card intake-card">
+          <div class="card-head">
+            <h2>1. Import Any Input</h2>
+            <span class="hint">Photo, PNG, JPG, PDF, or raw text</span>
+          </div>
+
+          <div class="intake-grid">
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload photo, PNG, PDF, or text file">
+              <input id="file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff,.pdf,.txt,.csv,.md,image/*,application/pdf,text/plain" hidden />
+              <div class="drop-title">Drop Photo, PNG, PDF, or TXT here</div>
+              <div class="drop-sub">or click to browse (max 10 MB · processed offline)</div>
+              <div id="scan-status" class="scan-status" aria-live="polite"></div>
+            </div>
+
+            <div class="text-intake">
+              <textarea id="raw-text-input" rows="4" placeholder="Or paste any bill/order text here, e.g.&#10;ACME SUPPLIES&#10;Wireless Mouse  2x  @ 25.00  50.00&#10;USB-C Hub  1 pcs  40.00"></textarea>
+              <div class="text-intake-actions">
+                <button type="button" id="btn-sample-text" class="btn btn-ghost btn-sm">Load Sample</button>
+                <button type="button" id="btn-parse-text" class="btn btn-secondary btn-sm">Extract Items from Text</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Invoice Form Card -->
+        <section class="card form-card">
+          <div class="card-head">
+            <div class="title-row">
+              <h2 id="editor-heading">2. Invoice Details &amp; Line Items</h2>
+              <span id="editing-badge" class="badge hidden"></span>
+            </div>
+            <button type="button" id="btn-new-invoice" class="btn btn-ghost btn-sm">Reset / New</button>
+          </div>
+
+          <div class="fields-grid">
+            <label class="field">
+              <span>Saved Client</span>
+              <select id="client-select">
+                <option value="">-- Custom / One-off Client --</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Client / Bill To *</span>
+              <input id="client-name" type="text" maxlength="200" placeholder="Acme Retail Pvt Ltd" required />
+            </label>
+            <label class="field">
+              <span>Client Email</span>
+              <input id="client-email" type="email" maxlength="200" placeholder="billing@acme.local" />
+            </label>
+            <label class="field">
+              <span>Client Phone</span>
+              <input id="client-phone" type="text" maxlength="50" placeholder="+91 98765 43210" />
+            </label>
+            <label class="field">
+              <span>Client Tax ID / GSTIN</span>
+              <input id="client-tax-id" type="text" maxlength="64" placeholder="29ABCDE1234F1Z5" />
+            </label>
+            <label class="field">
+              <span>Currency</span>
+              <select id="currency">
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="status">
+                <option value="draft">Draft</option>
+                <option value="issued" selected>Issued</option>
+                <option value="paid">Paid</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Issue Date</span>
+              <input id="issue-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Due Date</span>
+              <input id="due-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Invoice Tax %</span>
+              <input id="tax-rate" type="number" min="0" max="100" step="0.01" value="0.00" />
+            </label>
+            <label class="field">
+              <span>Discount Amount</span>
+              <input id="discount-amount" type="number" min="0" step="0.01" value="0.00" />
+            </label>
+            <label class="field field-wide">
+              <span>Client Address</span>
+              <input id="client-address" type="text" maxlength="500" placeholder="42 MG Road, Bengaluru" />
+            </label>
+          </div>
+
+          <div class="items-head">
+            <h3>Line Items</h3>
+            <button type="button" id="btn-add-item" class="btn btn-secondary btn-sm">+ Add Item</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th class="col-num">Qty</th>
+                  <th class="col-unit">Unit</th>
+                  <th class="col-num">Rate</th>
+                  <th class="col-num">Tax %</th>
+                  <th class="col-num">Line Total</th>
+                  <th class="col-act"></th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="notes-totals">
+            <div class="notes-col">
+              <label class="field">
+                <span>Notes</span>
+                <textarea id="notes" rows="2" maxlength="4000" placeholder="Thank you for your business."></textarea>
+              </label>
+              <label class="field">
+                <span>Terms</span>
+                <textarea id="terms" rows="2" maxlength="4000" placeholder="Payment due within 14 days."></textarea>
+              </label>
+            </div>
+            <div class="totals-box">
+              <div class="tot-row"><span>Subtotal</span><strong id="summary-subtotal" class="mono">0.00</strong></div>
+              <div class="tot-row"><span>Discount</span><strong id="summary-discount" class="mono">-0.00</strong></div>
+              <div class="tot-row"><span>Estimated Tax</span><strong id="summary-tax" class="mono">0.00</strong></div>
+              <div class="tot-row tot-grand"><span>Estimated Total</span><strong id="summary-total" class="mono">0.00</strong></div>
+              <div class="tot-note">Final totals are authoritatively computed by the backend.</div>
+            </div>
+          </div>
+
+          <div id="composer-feedback" class="feedback" aria-live="polite"></div>
+
+          <div class="submit-bar">
+            <button type="button" id="btn-preview-both" class="btn btn-secondary">Generate Preview (PDF + PNG)</button>
+            <button type="button" id="btn-save-invoice" class="btn btn-primary">Save Invoice &amp; Render Output</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW 2: SAVED INVOICES -->
+      <div id="view-invoices" class="view">
+        <section class="card">
+          <div class="card-head">
+            <h2>Saved Invoices Ledger</h2>
+            <a class="btn btn-secondary btn-sm" href="/api/invoices/export.csv" download="invoices.csv">Export CSV</a>
+          </div>
+          <div class="filter-bar">
+            <input id="inv-search" type="search" placeholder="Search invoice #, client, or item..." />
+            <select id="inv-status-filter">
+              <option value="">All Statuses</option>
+              <option value="draft">Draft</option>
+              <option value="issued">Issued</option>
+              <option value="paid">Paid</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button type="button" id="btn-refresh-invoices" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div id="saved-invoices-list" class="ledger-list"></div>
+        </section>
+      </div>
+
+      <!-- VIEW 3: BUSINESS PROFILE & CLIENTS -->
+      <div id="view-profile" class="view">
+        <section class="card">
+          <div class="card-head">
+            <h2>Issuer Business Profile</h2>
+            <span class="hint">Printed in invoice header &amp; QR payload</span>
+          </div>
+          <div class="fields-grid">
+            <label class="field"><span>Business Name *</span><input id="prof-name" type="text" maxlength="200" /></label>
+            <label class="field"><span>Tax ID / GSTIN</span><input id="prof-tax-id" type="text" maxlength="64" /></label>
+            <label class="field"><span>Email</span><input id="prof-email" type="email" maxlength="200" /></label>
+            <label class="field"><span>Phone</span><input id="prof-phone" type="text" maxlength="50" /></label>
+            <label class="field"><span>Invoice Prefix</span><input id="prof-prefix" type="text" maxlength="16" /></label>
+            <label class="field"><span>Default Currency</span>
+              <select id="prof-currency">
+                <option value="INR">INR</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
+              </select>
+            </label>
+            <label class="field"><span>UPI ID (INR QR)</span><input id="prof-upi" type="text" maxlength="120" placeholder="merchant@upi" /></label>
+            <label class="field"><span>Address Line 1</span><input id="prof-addr1" type="text" maxlength="255" /></label>
+            <label class="field"><span>City</span><input id="prof-city" type="text" maxlength="100" /></label>
+            <label class="field"><span>Country</span><input id="prof-country" type="text" maxlength="100" /></label>
+            <label class="field field-wide"><span>Bank Details</span><textarea id="prof-bank" rows="2"></textarea></label>
+            <label class="field field-wide"><span>Default Terms</span><textarea id="prof-terms" rows="2"></textarea></label>
+          </div>
+          <div class="submit-bar">
+            <span id="profile-feedback" class="hint"></span>
+            <button type="button" id="btn-save-profile" class="btn btn-primary">Save Business Profile</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Saved Clients</h2>
+          </div>
+          <div class="fields-grid">
+            <label class="field"><span>Client Name *</span><input id="new-client-name" type="text" maxlength="200" /></label>
+            <label class="field"><span>Email</span><input id="new-client-email" type="email" maxlength="200" /></label>
+            <label class="field"><span>Phone</span><input id="new-client-phone" type="text" maxlength="50" /></label>
+            <label class="field"><span>Tax ID</span><input id="new-client-tax" type="text" maxlength="64" /></label>
+          </div>
+          <div class="submit-bar">
+            <button type="button" id="btn-add-client" class="btn btn-secondary">Add Client</button>
+          </div>
+          <div id="clients-list" class="ledger-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- RIGHT OUTPUT STAGE -->
+    <aside class="pane pane-right">
+      <div class="stage-bar">
+        <div>
+          <h2 class="stage-title">3. Rendered Output</h2>
+          <p id="output-subtitle" class="stage-sub">Generate preview or save an invoice to render PDF &amp; PNG photo.</p>
+        </div>
+        <div class="stage-controls">
+          <div class="seg-toggle" role="tablist">
+            <button type="button" id="btn-show-png" class="seg-btn active">Photo (PNG)</button>
+            <button type="button" id="btn-show-pdf" class="seg-btn">PDF</button>
+          </div>
+          <a id="btn-download-png" class="btn btn-secondary btn-sm disabled" download="invoice.png">Download PNG</a>
+          <a id="btn-download-pdf" class="btn btn-primary btn-sm disabled" download="invoice.pdf">Download PDF</a>
+        </div>
+      </div>
+
+      <div class="stage-canvas">
+        <div id="output-empty" class="output-empty">
+          <div class="empty-stamp">PDF + PNG</div>
+          <p>Drop a photo, PNG, PDF, or text on the left, then click <strong>Generate Preview</strong> or <strong>Save Invoice</strong>.</p>
+        </div>
+        <img id="png-preview-img" class="preview-img hidden" alt="Rendered invoice PNG photo" />
+        <iframe id="pdf-preview-frame" class="preview-pdf hidden" title="Rendered invoice PDF"></iframe>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
