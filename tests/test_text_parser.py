@@ -245,3 +245,16 @@ def test_multiline_invoice_text_skips_summary_and_extracts_metadata():
 def test_non_item_and_blank_lines_ignored():
     items, _ = parse_invoice_text("\n   \nBill To: John Doe\nTotal: 0.00\n")
     assert items == []
+
+
+def test_fractional_hours_and_currency_code_prefixes():
+    item = parse_line_text("UI Design Sprint  1.5 hrs @ USD 120.00 = USD 180.00")
+    assert item is not None
+    assert item.qty == "1.5"
+    assert item.unit == "hrs"
+    assert item.rate == "120.00"
+    assert item.amount == "180.00"
+    assert item.needs_review is False
+
+    _, meta = parse_invoice_text("Engineering  2 hrs @ EUR 75.00 = EUR 150.00")
+    assert meta.currency == "EUR"
