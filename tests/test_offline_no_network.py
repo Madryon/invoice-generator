@@ -90,6 +90,7 @@ def test_full_scan_save_pdf_flow_with_no_network(monkeypatch, tmp_path):
         assert hdata["ocr_engine"] == "easyocr"
         assert hdata["db_status"] == "ok"
         assert hdata["offline_mode"] is True
+        assert hdata["uptime_seconds"] >= 0.0
 
         # 2. Scan synthetic invoice image (must finish < 8s after warmup)
         png_bytes = make_synthetic_invoice_png(
