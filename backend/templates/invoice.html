@@ -37,6 +37,18 @@
       letter-spacing: 0.05em;
       color: #0f172a;
     }
+    .status-pill {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: #f8fafc;
+      color: #0f172a;
+    }
     .bill-row {
       display: flex;
       justify-content: space-between;
@@ -107,8 +119,8 @@
     </div>
     <div class="meta">
       <h2>INVOICE</h2>
+      <div class="status-pill">{{ ctx.status }}</div>
       <div><strong>No:</strong> {{ ctx.invoice_number }}</div>
-      <div><strong>Status:</strong> {{ ctx.status }}</div>
       <div><strong>Issue Date:</strong> {{ ctx.issue_date }}</div>
       {% if ctx.due_date %}<div><strong>Due Date:</strong> {{ ctx.due_date }}</div>{% endif %}
     </div>
